@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProblemModal } from "@/components/problem-modal";
+import { ProblemPreviewModal } from "@/components/problem-preview-modal";
 import { toggleStatus, incrementSuccess, deleteProblem } from "@/app/actions/problems";
 import type { Problem } from "@/db/schema";
 import { cn } from "@/lib/utils";
@@ -34,8 +35,9 @@ const difficultyColor: Record<string, string> = {
 };
 
 export function ProblemTable({ problems: initialProblems, courseId }: Props) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingProblem, setEditingProblem] = useState<Problem | undefined>();
+  const [editOpen, setEditOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [selectedProblem, setSelectedProblem] = useState<Problem | undefined>();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -53,13 +55,21 @@ export function ProblemTable({ problems: initialProblems, courseId }: Props) {
   }, []);
 
   function openAdd() {
-    setEditingProblem(undefined);
-    setModalOpen(true);
+    setSelectedProblem(undefined);
+    setPreviewOpen(false);
+    setEditOpen(true);
+  }
+
+  function openPreview(problem: Problem) {
+    setSelectedProblem(problem);
+    setEditOpen(false);
+    setPreviewOpen(true);
   }
 
   function openEdit(problem: Problem) {
-    setEditingProblem(problem);
-    setModalOpen(true);
+    setSelectedProblem(problem);
+    setPreviewOpen(false);
+    setEditOpen(true);
   }
 
   const columns = [
@@ -68,7 +78,7 @@ export function ProblemTable({ problems: initialProblems, courseId }: Props) {
       cell: (info) => (
         <button
           className="font-medium text-left hover:underline"
-          onClick={() => openEdit(info.row.original)}
+          onClick={() => openPreview(info.row.original)}
         >
           {info.getValue()}
         </button>
@@ -261,14 +271,18 @@ export function ProblemTable({ problems: initialProblems, courseId }: Props) {
         </table>
       </div>
 
+      <ProblemPreviewModal
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        problem={selectedProblem ?? null}
+        onEdit={openEdit}
+      />
+
       <ProblemModal
-        open={modalOpen}
-        onOpenChange={(open) => {
-          setModalOpen(open);
-          if (!open) setEditingProblem(undefined);
-        }}
+        open={editOpen}
+        onOpenChange={setEditOpen}
         courseId={courseId}
-        problem={editingProblem}
+        problem={selectedProblem}
       />
     </div>
   );
